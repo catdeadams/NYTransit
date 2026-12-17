@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NYC pocket card</title>
+<style>
+@page{size:letter;margin:.5in}
+body{font:12pt/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif;color:#000;background:#fff;margin:0 auto;max-width:7.5in;padding:16px}
+h1{font-size:13pt;margin:0 0 4px;text-transform:none}
+.addr{border:3px solid #000;border-radius:10px;padding:12px 14px;margin:8px 0 14px}
+.addr .a1{font-size:30pt;font-weight:800;line-height:1.05}
+.addr .a2{font-size:15pt;font-weight:700}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+ol{margin:4px 0 0;padding-left:20px}li{margin-bottom:4px}
+.box{border:1px solid #000;border-radius:8px;padding:10px 12px}
+.line{border-bottom:1px solid #000;height:22px;margin-top:6px}
+.b{display:inline-block;min-width:20px;height:20px;border-radius:10px;background:#ff6319;color:#000;text-align:center;font-weight:800;font-size:11pt;line-height:20px;padding:0 4px}
+.noprint{margin:14px 0}
+@media print{.noprint{display:none}}
+@media (max-width:640px){.cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="noprint"><button onclick="print()" style="font-size:16px;padding:10px 16px">Print</button> Fold in half and keep one in each coat.</div>
+
+<h1>Hotel (show the driver)</h1>
+<div class="addr"><div class="a1">132 West 47th Street</div><div class="a2">between 6th &amp; 7th Avenues · Manhattan, NY 10036</div></div>
+
+<div class="cols">
+<div class="box">
+<h1>LaGuardia → hotel (Tue Dec 22)</h1>
+<ol>
+<li>Follow <b>Public Transit / Buses</b> signs to the blue <b>Q70 LaGuardia Link</b> (Terminals B and C; free; any door). From Terminal A, take the free shuttle to B.</li>
+<li>Ride nonstop to <b>Roosevelt Av / 74 St</b> (first stop, ~23 min).</li>
+<li>Into the station, tap your own card/phone ($3 each adult; toddler free). Go <b>DOWN</b> to <b>E F M R</b>, Manhattan-bound.</li>
+<li>Take the <span class="b">F</span> or <span class="b">M</span> (~15–21 min) to <b>47–50 Sts–Rockefeller Ctr</b>.</li>
+<li>Exit at <b>47 St / 6 Av</b>. Walk west on 47th; hotel on the left, ~3 min.</li>
+</ol>
+<p style="margin:6px 0 0">If you land on time with checked bags: bus about 4:38 PM, at the hotel about 5:30 PM.</p>
+<p style="margin:6px 0 0"><b>Backup:</b> <b>E</b> to 7 Av (53rd), walk 8 min south · or upstairs to the <b>7</b> to Times Sq–42 St, walk 8 min north.</p>
+</div>
+<div class="box">
+<h1>If the phone dies</h1>
+<ul style="padding-left:18px;margin:4px 0">
+<li>Any yellow cab: show the address above.</li>
+<li>Stations near the hotel: <b>47–50 Sts</b> (B D F M), <b>49 St</b> (N Q R W), <b>Times Sq–42 St</b> (1 2 3 7 N Q R W S).</li>
+<li>Station agents and help points are in every station.</li>
+<li>Emergency: <b>911</b></li>
+</ul>
+<h1 style="margin-top:10px">Family in Brooklyn</h1>
+<div class="line"></div><div class="line"></div>
+<h1 style="margin-top:10px">Phone numbers</h1>
+<div class="line"></div><div class="line"></div>
+</div>
+</div>
+<p style="font-size:10pt;margin-top:12px">Fares: $3 per adult ride by tapping a contactless card or phone; kids under 44 in ride free; Q70 airport bus is free.</p>
+</body>
+</html>
