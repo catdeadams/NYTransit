@@ -133,7 +133,7 @@ function cardHTML() {
   <div class="drv">${big}</div>
   <label class="field">Hotel name (optional)<input id="hn" value="${esc(hn)}" autocomplete="off"></label>
   <label class="field">Family's Brooklyn address<input id="fa" value="${esc(fam)}" placeholder="Street address" autocomplete="off"></label>
-  <div class="btns"><a class="btn alt" href="print.html" target="_blank">Printable pocket card</a><a class="btn alt" target="_blank" rel="noopener" href="${gmap(HOTEL.la, HOTEL.lo)}">Directions to hotel</a></div>
+  <div class="btns"><a class="btn alt" href="print" target="_blank">Printable pocket card</a><a class="btn alt" target="_blank" rel="noopener" href="${gmap(HOTEL.la, HOTEL.lo)}">Directions to hotel</a></div>
   <p class="note">Saved on this phone only.</p>`;
 }
 $('#cardbtn').addEventListener('click', () => modal(cardHTML()));

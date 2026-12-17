@@ -1,8 +1,8 @@
 // Service worker: keeps the app, schedules and places working offline,
 // and saves street-map tiles you've looked at. Live /api/ calls always go to the network.
-const VERSION = 'nyc-2026-12-17a';
-const SHELL = ['./', 'index.html', 'app.js', 'places.js', 'transit.json', 'vendor/leaflet.js', 'vendor/leaflet.css',
-  'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'print.html'];
+const VERSION = 'nyc-2026-12-17b';
+const SHELL = ['./', 'app.js', 'places.js', 'transit.json', 'vendor/leaflet.js', 'vendor/leaflet.css',
+  'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'print'];
 const TILE_CACHE = 'nyc-tiles', MAX_TILES = 1500;
 
 self.addEventListener('install', e => {
@@ -40,7 +40,7 @@ self.addEventListener('fetch', e => {
         if (r.ok) c.put(req, r.clone());
         return r;
       } catch {
-        return (await c.match(req, { ignoreSearch: true })) || (req.mode === 'navigate' ? c.match('index.html') : new Response('', { status: 504 }));
+        return (await c.match(req, { ignoreSearch: true })) || (req.mode === 'navigate' ? c.match('./') : new Response('', { status: 504 }));
       }
     })());
   }
