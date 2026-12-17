@@ -6,6 +6,8 @@
   Cache-Control: no-cache
 /places.js
   Cache-Control: no-cache
+/hoods.js
+  Cache-Control: no-cache
 /transit.json
   Cache-Control: public, max-age=3600
 /*

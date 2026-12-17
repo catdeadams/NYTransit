@@ -90,6 +90,32 @@ select.pill{appearance:none;font-size:16px}
 .tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;margin-right:6px}
 .t-local{background:#00933c;color:#fff}.t-tourist{background:#fccc0a;color:#111}.t-both{background:#808183;color:#fff}.t-rain{background:#0039a6;color:#fff}
 .lg{position:absolute;z-index:500;left:10px;bottom:10px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12px;color:var(--mute);max-width:70%}
+.ctl2{top:62px;padding-top:0}
+.ctl2 .chip{flex:none;min-height:38px;box-shadow:0 2px 8px rgba(0,0,0,.18);font-size:13px;padding:0 12px}
+.chip .cg{margin-right:5px}
+.chip[data-cat]:not([data-cat=all]):not([data-cat=rain]){border-left:5px solid var(--cc)}
+.chip .cnt{font-weight:600;opacity:.65;margin-left:4px;font-size:12px}
+.chip.sm{min-height:36px;font-size:13px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 6px}
+.act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:68px;min-height:56px;padding:6px 8px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:12px;font-weight:700;text-decoration:none;cursor:pointer;flex:1 1 0}
+.act i{font-style:normal;font-size:18px;line-height:1}
+.act.pri{background:var(--acc);color:#111;border-color:var(--acc)}
+.rate{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--ink);text-decoration:none;margin:2px 0}
+.rate b{font-size:15px}
+.rate span{color:var(--mute)}
+.rate .gsrc{font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.rate .stars{color:transparent;font-size:15px;letter-spacing:1px}
+.t-fam{background:#7c3aed;color:#fff}
+.bpin{position:relative;width:30px;height:30px}
+.bpin span{position:absolute;left:34px;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:13px;font-weight:800;color:#0c4a6e;background:rgba(255,255,255,.92);border:1px solid #0369a1;border-radius:6px;padding:1px 6px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+:root[data-theme=dark] .bpin span{color:#e0f2fe;background:rgba(12,74,110,.92)}
+
+.bpin.ll span{left:auto;right:34px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .bpin span{color:#e0f2fe;background:rgba(12,74,110,.92)}}
+.hlabel span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:12px;font-weight:800;color:#5b21b6;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none}
+:root[data-theme=dark] .hlabel span{color:#d8c7ff;text-shadow:0 0 3px #000,0 0 3px #000}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .hlabel span{color:#d8c7ff;text-shadow:0 0 3px #000,0 0 3px #000}}
+@media(min-width:900px){#sheet{top:120px}}
 .leaflet-container{font:inherit}
 .pin{display:grid;place-items:center;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);color:#fff;font-weight:800;font-size:12px}
 .hotel{background:#111;border-radius:8px;color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center;border:2px solid var(--acc)}
@@ -109,9 +135,12 @@ ol.trip li::before{content:"";position:absolute;left:-11px;top:3px;width:18px;he
     <button class="pill" data-layer="bus" aria-pressed="false">Buses</button>
     <button class="pill" data-layer="places" aria-pressed="true">Places</button>
     <button class="pill" data-layer="wc" aria-pressed="false">Restrooms</button>
+    <button class="pill" data-layer="bridges" aria-pressed="true">Bridges</button>
+    <button class="pill" data-layer="hoods" aria-pressed="false">Areas</button>
     <button class="pill" id="theme" aria-label="Color theme">Light</button>
     <select class="pill" id="day" aria-label="Schedule day"></select>
   </div>
+  <div class="ctl ctl2" id="mcats" aria-label="Show places by category"></div>
   <div class="lg" id="lg">Loading transit data…</div>
   <div id="sheet" aria-live="polite"></div>
 </section>
@@ -196,11 +225,13 @@ h2.sec{font-size:clamp(24px,4vw,32px);margin:34px 0 10px;font-weight:800;letter-
 </style>
 <section id="v-places" class="view"><div class="wrap">
   <h2 class="big">Where to eat and what to see</h2>
-  <p>Picked for a toddler in a carrier. <span class="tag t-local">Local favorite</span> means locals actually go; <span class="tag t-tourist">Touristy</span> means mainly visitors, worth it anyway; <span class="tag t-rain">Rainy day</span> means indoors. <b>Get there</b> plans the subway trip from where you are (or from the hotel), even offline.</p>
+  <p>Picked for a toddler in a carrier. <span class="tag t-local">Local favorite</span> means locals actually go; <span class="tag t-tourist">Touristy</span> means mainly visitors, worth it anyway; <span class="tag t-rain">Rainy day</span> means indoors; <span class="tag t-fam">Near family</span> means within about a mile of the family in Brooklyn. Star ratings are from Google Maps (checked Dec 17); tap them for reviews and photos. The category you pick here also filters the map. <b>Get there</b> plans the subway trip from where you are (or from the hotel), even offline.</p>
   <div class="chips" id="cats"></div>
   <div class="chips" id="areas" style="margin-top:-8px"></div>
+  <div class="chips" id="sorts" style="margin-top:-8px;align-items:center"></div>
+  <p class="sm" id="pcount" style="margin:-6px 0 10px"></p>
   <div class="grid" id="plist"></div>
-  <p class="sm" style="margin-top:18px">Hours checked against listings in December 2026. Holiday hours (Dec 24–25) are often posted late, so anything marked "check" means look at the place's site or Google listing first. Add or edit places in <code>places.js</code>.</p>
+  <p class="sm" style="margin-top:18px">Hours and Google ratings checked December 17, 2026. Holiday hours (Dec 24–25) are often posted late, so anything marked "check" means look at the place's site or Google listing first. Add or edit places in <code>places.js</code>.</p>
 </div></section>
 
 <style>
@@ -290,6 +321,7 @@ h2.sec{font-size:clamp(24px,4vw,32px);margin:34px 0 10px;font-weight:800;letter-
 
 <script src="vendor/leaflet.js"></script>
 <script src="places.js"></script>
+<script src="hoods.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

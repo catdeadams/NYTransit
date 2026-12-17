@@ -1,7 +1,7 @@
 // Service worker: keeps the app, schedules and places working offline,
 // and saves street-map tiles you've looked at. Live /api/ calls always go to the network.
-const VERSION = 'nyc-2026-12-17d';
-const SHELL = ['./', 'app.js', 'places.js', 'transit.json', 'vendor/leaflet.js', 'vendor/leaflet.css',
+const VERSION = 'nyc-2026-12-17g';
+const SHELL = ['./', 'app.js', 'places.js', 'hoods.js', 'transit.json', 'vendor/leaflet.js', 'vendor/leaflet.css',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'print'];
 const TILE_CACHE = 'nyc-tiles', MAX_TILES = 1500;
 

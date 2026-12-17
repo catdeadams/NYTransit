@@ -11,6 +11,7 @@ No build step, no frameworks, nothing to install.
 index.html          app shell and styles
 app.js              everything the app does
 places.js           the places list: edit this to add or change spots
+hoods.js            neighborhood outlines + blurbs for the Areas button
 transit.json        MTA schedules, stations, line shapes (built Dec 17, 2026)
 sw.js               offline support (saves the app and map areas you view)
 print.html          printable pocket card
@@ -93,3 +94,8 @@ and the app picks up the change next time it's opened with a connection.
 - The trip planner covers the subway with at most one transfer and prefers less walking. For anything
   unusual, the Google Maps / Apple Maps buttons give live re-routing.
 - Map tiles © OpenStreetMap contributors © CARTO, fetched through your Worker at /tiles/. Transit data © MTA.
+
+
+## Neighborhood outlines
+
+`hoods.js` holds the neighborhoods shown by the **Areas** button on the map (outlines from Pediacities via click_that_hood, simplified; Koreatown is hand-drawn). Edit the blurbs there. Google ratings in `places.js` were checked Dec 17, 2026.

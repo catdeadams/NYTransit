@@ -5,12 +5,14 @@ const HOTEL = { name: 'Hotel', addr: '132 W 47th St', la: 40.75868, lo: -73.9825
 const Q70_STOPS = { B: '904242', C: '503848' };
 const MY_LINES = ['F', 'M', 'E', 'R', '7', 'B', 'D', 'N', 'Q', 'W', '1', '2', '3', 'A', 'C', 'Q70'];
 const CATS = {
-  french: { n: 'French sandwich', c: '#0039a6', g: 'F' }, pizza: { n: 'Pizza', c: '#ee352e', g: 'P' },
-  dessert: { n: 'Dessert', c: '#b933ad', g: 'D' }, eats: { n: 'Must-try eats', c: '#00933c', g: 'E' },
-  sights: { n: 'Sights', c: '#ff6319', g: 'S' }, wc: { n: 'Restrooms', c: '#5b626b', g: 'WC' },
+  french: { n: 'French sandwiches', c: '#0039a6', g: '🥖' }, pizza: { n: 'Pizza', c: '#ee352e', g: '🍕' },
+  bagels: { n: 'Bagels', c: '#b5651d', g: '🥯' }, sweets: { n: 'Sweets & bakeries', c: '#b933ad', g: '🍩' },
+  icecream: { n: 'Ice cream', c: '#00add0', g: '🍦' }, eats: { n: 'Must-try eats', c: '#00933c', g: '🍜' },
+  toys: { n: 'Toy stores', c: '#fccc0a', g: '🧸' }, shops: { n: 'Shops & markets', c: '#0f766e', g: '🛍️' },
+  sights: { n: 'Sights & landmarks', c: '#ff6319', g: '⭐' }, history: { n: 'Museums & history', c: '#334155', g: '🏛️' }, bridges: { n: 'Bridges', c: '#0369a1', g: '🌉' }, wc: { n: 'Restrooms', c: '#5b626b', g: 'WC' },
 };
 const TAGS = { local: 'Local favorite', tourist: 'Touristy', both: 'Locals + tourists' };
-const P = window.PLACES || [];
+const P = window.PLACES || [], HOODS = window.HOODS || [];
 const DAYN = { '20261222': 'Tue Dec 22', '20261223': 'Wed Dec 23', '20261224': 'Thu Dec 24', '20261225': 'Fri Dec 25', '20261226': 'Sat Dec 26', '20261227': 'Sun Dec 27' };
 
 /* ---------- small helpers ---------- */
@@ -182,37 +184,78 @@ async function renderPin() {
 $('#pinbar').addEventListener('click', () => { const s = pinned(); if (!s) return; location.hash = 'map'; setTimeout(() => openStation(s, true), 80); });
 
 /* ---------- places list ---------- */
-let fCat = 'all', fArea = 'all', me = null;
+let fCat = store.get('fcat', 'all'), fArea = 'all', fHood = null, fSort = 'rated', me = null;
+if (!(fCat in CATS) && fCat !== 'all' && fCat !== 'rain') fCat = 'all';
+const NEAR_HOTEL = 1300; // meters (~0.8 mi)
+const AREAS = [['all', 'Everywhere'], ['hotel', 'Near hotel'], ['fam', 'Near family'], ['Manhattan', 'Manhattan'], ['Brooklyn', 'Brooklyn'], ['hoods', 'Neighborhoods']];
+const catOK = p => fCat === 'all' ? p.cat !== 'wc' : fCat === 'rain' ? p.rain && p.cat !== 'wc' : p.cat === fCat;
+const hoodOf = id => HOODS.find(h => h.id === id);
+const inHood = (h, p) => h.r.some(r => inPoly(p.la, p.lo, r));
+const areaOK = p => fHood ? inHood(hoodOf(fHood), p) : fArea === 'all' || fArea === 'hoods' ? true : fArea === 'hotel' ? dist(HOTEL.la, HOTEL.lo, p.la, p.lo) <= NEAR_HOTEL : fArea === 'fam' ? !!p.fam : p.area === fArea;
+const gplace = p => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.gq || p.name + ', ' + p.addr + (p.area === 'Brooklyn' ? ', Brooklyn' : ', New York'))}${p.pid ? '&query_place_id=' + p.pid : ''}`;
+const goPt = p => p.go ? { la: p.go.la, lo: p.go.lo, name: p.go.name } : { la: p.la, lo: p.lo, name: p.name };
+const telHref = t => 'tel:+1' + String(t).replace(/\D/g, '');
+function stars(g) { const pc = Math.max(0, Math.min(100, g / 5 * 100)); return `<span class="stars" aria-hidden="true" style="background:linear-gradient(90deg,#f5a623 ${pc}%,var(--line) ${pc}%);-webkit-background-clip:text;background-clip:text">★★★★★</span>`; }
+const rating = p => p.g ? `<a class="rate" target="_blank" rel="noopener" href="${gplace(p)}"><b>${p.g.toFixed(1)}</b>${stars(p.g)}<span>(${p.gn.toLocaleString('en-US')})</span><span class="gsrc">Google</span></a>` : '';
+const tagsFor = p => p.cat === 'wc' ? (p.ct === 'yes' ? '<span class="tag t-local">Changing table</span>' : '') : `<span class="tag t-${p.tag}">${TAGS[p.tag]}</span>${p.rain ? '<span class="tag t-rain">Rainy day</span>' : ''}${p.fam ? '<span class="tag t-fam">Near family</span>' : ''}`;
+const countFor = k => P.filter(p => (k === 'all' ? p.cat !== 'wc' : k === 'rain' ? p.rain && p.cat !== 'wc' : p.cat === k) && areaOK(p)).length;
+function catChips() {
+  return [['all', 'All', ''], ['rain', 'Rainy day', '☔'], ...Object.entries(CATS).filter(([k]) => k !== 'wc').map(([k, v]) => [k, v.n, v.g])]
+    .map(([k, n, g]) => `<button class="chip" data-cat="${k}" aria-pressed="${k === fCat}"${CATS[k] ? ` style="--cc:${CATS[k].c}"` : ''}>${g ? `<span class="cg">${g}</span>` : ''}${esc(n)}</button>`).join('');
+}
 function renderChips() {
-  const cats = [['all', 'All'], ['rain', 'Rainy day'], ...Object.entries(CATS).map(([k, v]) => [k, v.n])];
-  $('#cats').innerHTML = cats.map(([k, n]) => `<button class="chip" data-cat="${k}" aria-pressed="${k === fCat}">${esc(n)}</button>`).join('');
-  $('#areas').innerHTML = [['all', 'Everywhere'], ['Manhattan', 'Manhattan'], ['Brooklyn', 'Brooklyn']].map(([k, n]) => `<button class="chip" data-area="${k}" aria-pressed="${k === fArea}">${n}</button>`).join('');
+  $('#cats').innerHTML = catChips().replace(/(data-cat="[^"]+"[^>]*>)(.*?)<\/button>/g, (m, a, b) => { const k = a.match(/data-cat="([^"]+)"/)[1]; return `${a}${b} <span class="cnt">${countFor(k)}</span></button>`; });
+  $('#areas').innerHTML = AREAS.map(([k, n]) => `<button class="chip" data-area="${k}" aria-pressed="${!fHood && k === fArea}">${n}</button>`).join('')
+    + (fHood ? `<button class="chip" data-area="all" aria-pressed="true">In ${esc(hoodOf(fHood).n)} ×</button>` : '');
+  $('#sorts').innerHTML = fArea === 'hoods' && !fHood ? '' : `<span class="sm">Sort:</span>${[['rated', 'Top rated'], ['near', me ? 'Closest to me' : 'Closest to hotel'], ['az', 'A–Z']].map(([k, n]) => `<button class="chip sm" data-sort="${k}" aria-pressed="${k === fSort}">${n}</button>`).join('')}`;
+  const mc = $('#mcats'); if (mc) mc.innerHTML = catChips();
+}
+function placeActs(p, inSheet) {
+  return `<div class="acts">
+    <button class="act pri" data-go="${p.id}"><i>➜</i>${p.span && p.go ? "Go see it" : "Get there"}</button>
+    ${p.web ? `<a class="act" target="_blank" rel="noopener" href="${esc(p.web)}"><i>🌐</i>Website</a>` : ''}
+    ${p.tel ? `<a class="act" href="${telHref(p.tel)}"><i>📞</i>Call</a>` : ''}
+    <a class="act" target="_blank" rel="noopener" href="${gplace(p)}"><i>📍</i>Google Maps</a>
+    ${inSheet ? `<a class="act" target="_blank" rel="noopener" href="${amap(p.la, p.lo, p.name)}"><i>🗺️</i>Apple Maps</a>` : `<button class="act" data-show="${p.id}"><i>🧭</i>On map</button>`}
+  </div>`;
 }
 function placeCard(p) {
-  const c = CATS[p.cat]; const ns = D ? nearestStations(p.la, p.lo, 1)[0] : null;
-  const near = ns ? `Nearest subway: <b>${esc(ns.s.n)}</b> ${stRoutes(ns.s).map(r => bullet(r, 20)).join(' ')} · ${walkMin(ns.d)} min walk` : '';
+  const c = CATS[p.cat], gp = goPt(p); const ns = D ? nearestStations(gp.la, gp.lo, 1)[0] : null;
+  const near = ns ? `Nearest subway${p.go ? " to the ferry" : ""}: <b>${esc(ns.s.n)}</b> ${stRoutes(ns.s).map(r => bullet(r, 20)).join(' ')} · ${walkMin(ns.d)} min walk` : '';
   const fromMe = me ? ` · ${(dist(me[0], me[1], p.la, p.lo) / 1609).toFixed(1)} mi from you` : '';
-  const tags = p.cat === 'wc' ? (p.ct === 'yes' ? '<span class="tag t-local">Changing table</span>' : '') : `<span class="tag t-${p.tag}">${TAGS[p.tag]}</span>${p.rain ? '<span class="tag t-rain">Rainy day</span>' : ''}`;
-  return `<article class="pc" style="--c:${c.c}"><div>${tags}<span class="meta">${esc(c.n)} · ${esc(p.hood)}${fromMe}</span></div><h3>${esc(p.name)}</h3><p class="why">${esc(p.why)}</p>${p.kid ? `<p class="kid"><b>Toddler:</b> ${esc(p.kid)}</p>` : ''}<p class="meta">${esc(p.addr)} · ${esc(p.hours)}${p.hol ? ` · <b>${esc(p.hol)}</b>` : ''}</p><p class="meta">${near}</p><div class="btns"><button class="btn acc" data-go="${p.id}">Get there</button><a class="btn alt" target="_blank" rel="noopener" href="${gmap(p.la, p.lo)}">Google Maps</a><button class="btn alt" data-show="${p.id}">On map</button></div></article>`;
+  return `<article class="pc" style="--c:${c.c}"><h3>${esc(p.name)}</h3>${rating(p)}<div class="meta"><span class="cg">${c.g}</span> ${esc(c.n)} · ${esc(p.hood)}${fromMe}</div><div>${tagsFor(p)}</div><p class="why">${esc(p.why)}</p>${p.kid ? `<p class="kid"><b>Toddler:</b> ${esc(p.kid)}</p>` : ''}<p class="meta">${esc(p.addr)}<br>${esc(p.hours)}${p.hol ? `<br><b>${esc(p.hol)}</b>` : ''}</p><p class="meta">${near}</p>${placeActs(p)}</article>`;
+}
+function hoodCard(h) {
+  const n = P.filter(p => p.cat !== 'wc' && inHood(h, p)).length;
+  return `<article class="pc" style="--c:#7c3aed"><h3>${esc(h.n)}</h3><div class="meta">${esc(h.b)}${n ? ` · ${n} saved place${n > 1 ? 's' : ''}` : ''}</div><p class="why">${esc(h.t)}</p><div class="acts"><button class="act pri" data-hood="${h.id}"><i>🧭</i>Show on map</button>${n ? `<button class="act" data-hoodlist="${h.id}"><i>📋</i>Places here</button>` : ''}</div></article>`;
 }
 function renderPlaces() {
-  const list = P.filter(p => (fCat === 'all' ? p.cat !== 'wc' : fCat === 'rain' ? p.rain : p.cat === fCat) && (fArea === 'all' || p.area === fArea));
-  if (me) list.sort((a, b) => dist(me[0], me[1], a.la, a.lo) - dist(me[0], me[1], b.la, b.lo));
+  if (fArea === 'hoods' && !fHood) { $('#plist').innerHTML = HOODS.map(hoodCard).join(''); $('#pcount').textContent = `${HOODS.length} neighborhoods worth a wander. Tap Show on map to outline one.`; return; }
+  const list = P.filter(p => catOK(p) && areaOK(p));
+  const o = me || [HOTEL.la, HOTEL.lo];
+  if (fSort === 'near') list.sort((a, b) => dist(o[0], o[1], a.la, a.lo) - dist(o[0], o[1], b.la, b.lo));
+  else if (fSort === 'az') list.sort((a, b) => a.name.localeCompare(b.name));
+  else list.sort((a, b) => (b.g || 0) - (a.g || 0) || (b.gn || 0) - (a.gn || 0));
+  $('#pcount').textContent = `${list.length} place${list.length === 1 ? '' : 's'}`;
   $('#plist').innerHTML = list.map(placeCard).join('') || '<p>Nothing in this filter.</p>';
 }
+function setCat(k) { fCat = k; store.set('fcat', k); renderChips(); renderPlaces(); if (map) refreshPlaceLayer(); }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-cat],[data-area],[data-show],[data-go],[data-st],[data-pin],[data-unpin]'); if (!t) return;
-  if (t.dataset.cat) { fCat = t.dataset.cat; renderChips(); renderPlaces(); }
-  else if (t.dataset.area) { fArea = t.dataset.area; renderChips(); renderPlaces(); }
+  const t = e.target.closest('[data-cat],[data-area],[data-sort],[data-hood],[data-hoodlist],[data-show],[data-go],[data-st],[data-pin],[data-unpin]'); if (!t) return;
+  if (t.dataset.cat) setCat(t.dataset.cat);
+  else if (t.dataset.area) { fArea = t.dataset.area; fHood = null; renderChips(); renderPlaces(); }
+  else if (t.dataset.sort) { fSort = t.dataset.sort; renderChips(); renderPlaces(); }
+  else if (t.dataset.hood) { location.hash = 'map'; setTimeout(() => openHood(hoodOf(t.dataset.hood), true), 120); }
+  else if (t.dataset.hoodlist) { fHood = t.dataset.hoodlist; fArea = 'all'; if (fCat === 'rain') fCat = 'all'; location.hash = 'places'; renderChips(); renderPlaces(); }
   else if (t.dataset.show) { location.hash = 'map'; setTimeout(() => openPlace(P.find(p => p.id === t.dataset.show), true), 120); }
-  else if (t.dataset.go) { const p = P.find(p => p.id === t.dataset.go); location.hash = 'map'; setTimeout(() => tripTo({ la: p.la, lo: p.lo, name: p.name }), 120); }
+  else if (t.dataset.go) { const p = P.find(p => p.id === t.dataset.go), g = goPt(p); location.hash = 'map'; setTimeout(() => tripTo(g), 120); }
   else if (t.dataset.st) { openStation(D.stations[+t.dataset.st], true); }
   else if (t.dataset.pin) { const s = D.stations[+t.dataset.pin]; setPin(s); toast(`Pinned ${s.n}. Live times show in the bar at the top.`); openStation(s); }
   else if (t.dataset.unpin != null) { setPin(null); closeSheet(); }
 });
 
 /* ---------- map ---------- */
-let L_lines, L_bus, L_st, L_busst, L_places, L_wc, L_route, L_me, sheetTimer = null, sheetStation = null;
+let L_lines, L_bus, L_st, L_busst, L_places, L_wc, L_bridges, L_hoods, L_hlabels, selHood = null, L_route, L_me, sheetTimer = null, sheetStation = null;
 function sheet(html) { const s = $('#sheet'); s.innerHTML = html; s.classList.add('on'); }
 function closeSheet() { $('#sheet').classList.remove('on'); clearInterval(sheetTimer); sheetStation = null; }
 $('#sheet').addEventListener('click', e => { if (e.target.closest('.x')) closeSheet(); });
@@ -254,11 +297,21 @@ function nearList(ns) {
   return ns.map(o => `<div class="dep"><div>${stRoutes(o.s).map(r => bullet(r, 22)).join(' ')}</div><div><b>${esc(o.s.n)}</b> · ${walkMin(o.d)} min walk<br><button class="btn alt sm" style="margin-top:6px" data-st="${D.stations.indexOf(o.s)}">Trains here</button></div></div>`).join('');
 }
 function openPlace(p, fly) {
-  if (!p) return; const c = CATS[p.cat]; const ns = nearestStations(p.la, p.lo, 2);
+  if (!p) return; const c = CATS[p.cat], gp = goPt(p); const ns = nearestStations(gp.la, gp.lo, 2);
   clearInterval(sheetTimer); sheetStation = null;
-  const tags = p.cat === 'wc' ? (p.ct === 'yes' ? '<span class="tag t-local">Changing table</span>' : '') : `<span class="tag t-${p.tag}">${TAGS[p.tag]}</span>${p.rain ? '<span class="tag t-rain">Rainy day</span>' : ''}`;
-  sheet(`<div class="sh-top"><h2>${esc(p.name)}</h2><button class="x" aria-label="Close">×</button></div><div class="sub">${tags}${esc(c.n)} · ${esc(p.hood)}</div><p>${esc(p.why)}</p>${p.kid ? `<p><b>Toddler:</b> ${esc(p.kid)}</p>` : ''}<p class="sub">${esc(p.addr)}<br>${esc(p.hours)}${p.hol ? '<br><b>' + esc(p.hol) + '</b>' : ''}</p><div class="btns"><button class="btn acc" data-go="${p.id}">Get there</button>${dirBtns(p.la, p.lo, p.name)}</div><h3 style="font-size:16px;margin-top:12px">Closest subway</h3>${nearList(ns)}`);
-  if (fly && map) map.flyTo([p.la, p.lo], 16, { duration: .6 });
+  sheet(`<div class="sh-top"><h2>${esc(p.name)}</h2><button class="x" aria-label="Close">×</button></div>${rating(p)}<div class="sub"><span class="cg">${c.g}</span> ${esc(c.n)} · ${esc(p.hood)}</div><div>${tagsFor(p)}</div>${placeActs(p, true)}<p>${esc(p.why)}</p>${p.kid ? `<p><b>Toddler:</b> ${esc(p.kid)}</p>` : ''}<p class="sub">📍 ${esc(p.addr)}<br>🕒 ${esc(p.hours)}${p.hol ? '<br><b>' + esc(p.hol) + '</b>' : ''}${p.tel ? `<br>📞 <a href="${telHref(p.tel)}">${esc(p.tel)}</a>` : ''}</p><h3 style="font-size:16px;margin-top:12px">Closest subway${p.go ? ' to ' + esc(p.go.name) : ''}</h3>${nearList(ns)}`);
+  if (fly && map) flyAbove(L.latLng(p.la, p.lo).toBounds(120), 16);
+}
+function flyAbove(b, z) { const wide = innerWidth >= 900, sh = $('#sheet').offsetHeight; map.flyToBounds(b, { paddingTopLeft: [20, 120], paddingBottomRight: wide ? [450, 20] : [20, Math.min(sh, innerHeight * .6) + 10], maxZoom: z, duration: .6 }); }
+function openHood(h, fly) {
+  if (!h) return; clearInterval(sheetTimer); sheetStation = null;
+  if (map && !map.hasLayer(L_hoods)) { map.addLayer(L_hoods); $('[data-layer="hoods"]').setAttribute('aria-pressed', 'true'); hoodLabels(); }
+  selHood = h.id; styleHoods();
+  const ps = P.filter(p => p.cat !== 'wc' && inHood(h, p)).sort((a, b) => (b.g || 0) - (a.g || 0));
+  sheet(`<div class="sh-top"><h2>${esc(h.n)}</h2><button class="x" aria-label="Close">×</button></div><div class="sub">${esc(h.b)} · neighborhood</div><p>${esc(h.t)}</p>
+  <div class="acts">${ps.length ? `<button class="act pri" data-hoodlist="${h.id}"><i>📋</i>List places</button>` : ''}<a class="act" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.n + ', ' + (h.b === 'Brooklyn' ? 'Brooklyn' : 'Manhattan') + ', NY')}"><i>📍</i>Google Maps</a></div>
+  ${ps.length ? `<h3 style="font-size:16px;margin-top:12px">Saved places here (${ps.length})</h3>${ps.map(p => `<div class="dep"><div class="pin" style="width:28px;height:28px;background:${CATS[p.cat].c};font-size:15px">${p.icon || CATS[p.cat].g}</div><div><b>${esc(p.name)}</b>${p.g ? ` · ${p.g.toFixed(1)}★` : ''}<br><button class="btn alt sm" style="margin-top:6px" data-show="${p.id}">Details</button></div></div>`).join('')}` : '<p class="note">No saved places inside this outline yet. It is still a great walk.</p>'}`);
+  if (fly && map) flyAbove(L.latLngBounds(h.r.flat()), 16);
 }
 
 /* ---------- theme (light / dark / auto) ---------- */
@@ -279,6 +332,21 @@ $('#theme').addEventListener('click', () => { store.set('theme', THEMES[(THEMES.
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (themePref() === 'auto') applyTheme(); });
 applyTheme();
 
+function refreshPlaceLayer() {
+  if (!L_places) return; L_places.clearLayers();
+  P.forEach(p => { if (p.cat !== 'wc' && !p.span && catOK(p)) p._mk.addTo(L_places); });
+  const mc = $('#mcats'); if (mc) mc.innerHTML = catChips();
+}
+function styleHoods() {
+  HOODS.forEach(h => h._poly && h._poly.setStyle(h.id === selHood ? { color: '#7c3aed', weight: 3, dashArray: null, fillColor: '#7c3aed', fillOpacity: .18 } : { color: '#7c3aed', weight: 2, dashArray: '5 5', fillColor: '#7c3aed', fillOpacity: .06 }));
+}
+function hoodLabels() { if (!map) return; (map.hasLayer(L_hoods) && map.getZoom() >= 12) ? map.addLayer(L_hlabels) : map.removeLayer(L_hlabels); }
+function labelPt(h) {
+  const r = h.r.reduce((a, b) => b.length > a.length ? b : a); let la = 0, lo = 0; r.forEach(p => { la += p[0]; lo += p[1]; }); la /= r.length; lo /= r.length;
+  if (inPoly(la, lo, r)) return [la, lo];
+  const b = L.latLngBounds(r), c = b.getCenter(); return inPoly(c.lat, c.lng, r) ? [c.lat, c.lng] : r[0];
+}
+window.nyc = { get map() { return map; } }; // handy for debugging in the browser console
 function initMap() {
   map = L.map('m', { zoomControl: false, preferCanvas: true }).setView([HOTEL.la, HOTEL.lo], 14);
   L.control.zoom({ position: 'bottomright' }).addTo(map);
@@ -292,17 +360,37 @@ function initMap() {
   L_lines.addTo(map);
   L_st = L.layerGroup(); L_busst = L.layerGroup();
   D.stations.forEach(s => {
-    const mk = L.circleMarker([s.la, s.lo], s.bus ? { radius: 5, color: '#006cb7', weight: 2, fillColor: '#fff', fillOpacity: 1 } : { radius: 5, color: '#111', weight: 2, fillColor: '#fff', fillOpacity: 1 });
+    const mk = L.circleMarker([s.la, s.lo], s.bus ? { radius: 5, color: '#006cb7', weight: 2, fillColor: '#fff', fillOpacity: 1, bubblingMouseEvents: false } : { radius: 5, color: '#111', weight: 2, fillColor: '#fff', fillOpacity: 1, bubblingMouseEvents: false });
     mk.bindTooltip(s.n, { direction: 'top' }); mk.on('click', () => openStation(s)); mk.addTo(s.bus ? L_busst : L_st);
   });
   L_st.addTo(map);
-  L_places = L.layerGroup(); L_wc = L.layerGroup();
+  L_places = L.layerGroup(); L_wc = L.layerGroup(); L_bridges = L.layerGroup();
   P.forEach(p => {
     const c = CATS[p.cat], wc = p.cat === 'wc';
-    L.marker([p.la, p.lo], { icon: L.divIcon({ className: '', html: `<div class="pin" style="width:${wc ? 30 : 26}px;height:26px;border-radius:${wc ? 8 : 13}px;background:${c.c};font-size:${wc ? 11 : 12}px">${c.g}</div>`, iconSize: [wc ? 30 : 26, 26], iconAnchor: [13, 13] }), title: p.name, zIndexOffset: 500 })
-      .on('click', () => openPlace(p)).addTo(wc ? L_wc : L_places);
+    const html = p.span ? `<div class="bpin${p.ll ? ' ll' : ''}"><div class="pin" style="width:30px;height:30px;background:${c.c};font-size:16px">${c.g}</div><span>${esc(p.name)}</span></div>`
+      : `<div class="pin" style="width:${wc ? 30 : 28}px;height:28px;border-radius:${wc ? 8 : 14}px;background:${c.c};font-size:${wc ? 11 : 15}px">${p.icon || c.g}</div>`;
+    p._mk = L.marker([p.la, p.lo], { icon: L.divIcon({ className: '', html, iconSize: p.span ? [30, 30] : [wc ? 30 : 28, 28], iconAnchor: p.span ? [15, 15] : [14, 14] }), title: p.name, zIndexOffset: p.span ? 900 : 500 })
+      .on('click', () => openPlace(p));
+    if (wc) p._mk.addTo(L_wc); else if (p.span) p._mk.addTo(L_bridges);
   });
+  L_bridges.addTo(map);
+  refreshPlaceLayer();
   L_places.addTo(map);
+  // neighborhoods: their own pane that ignores taps; a tap inside one is found from the map click (so stations and pins still get their taps)
+  const hp = map.createPane('hoods'); hp.style.zIndex = 410; hp.style.pointerEvents = 'none';
+  const hr = L.svg({ pane: 'hoods' });
+  L_hoods = L.layerGroup(); L_hlabels = L.layerGroup();
+  HOODS.forEach(h => {
+    h._poly = L.polygon(h.r, { renderer: hr, pane: 'hoods', interactive: false }).addTo(L_hoods);
+    L.marker(labelPt(h), { interactive: false, icon: L.divIcon({ className: 'hlabel', html: `<span>${esc(h.n)}</span>`, iconSize: [0, 0] }) }).addTo(L_hlabels);
+  });
+  styleHoods();
+  map.on('click', e => {
+    if (!map.hasLayer(L_hoods)) return;
+    const h = HOODS.find(h => h.r.some(r => inPoly(e.latlng.lat, e.latlng.lng, r)));
+    if (h) openHood(h); else if (selHood) { selHood = null; styleHoods(); }
+  });
+  map.on('zoomend', hoodLabels);
   L.marker([HOTEL.la, HOTEL.lo], { icon: L.divIcon({ className: '', html: '<div class="hotel" style="width:30px;height:30px">H</div>', iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: 1000, title: 'Hotel' })
     .on('click', () => { clearInterval(sheetTimer); sheet(`<div class="sh-top"><h2>Hotel</h2><button class="x" aria-label="Close">×</button></div><div class="sub">132 W 47th St, between 6th and 7th Aves (south side of the street)</div><div class="btns">${dirBtns(HOTEL.la, HOTEL.lo, '132 W 47th St')}</div>${nearList(nearestStations(HOTEL.la, HOTEL.lo, 3))}`); }).addTo(map);
   const zoomStations = () => { const on = $('[data-layer="lines"]').getAttribute('aria-pressed') === 'true'; (map.getZoom() < 12 || !on) ? map.removeLayer(L_st) : map.addLayer(L_st); };
@@ -313,6 +401,8 @@ function initMap() {
     if (k === 'bus') [L_bus, L_busst].forEach(l => on ? map.addLayer(l) : map.removeLayer(l));
     if (k === 'places') on ? map.addLayer(L_places) : map.removeLayer(L_places);
     if (k === 'wc') on ? map.addLayer(L_wc) : map.removeLayer(L_wc);
+    if (k === 'bridges') on ? map.addLayer(L_bridges) : map.removeLayer(L_bridges);
+    if (k === 'hoods') { on ? map.addLayer(L_hoods) : (map.removeLayer(L_hoods), selHood = null, styleHoods()); hoodLabels(); if (on) toast('Neighborhoods outlined. Tap inside one for what it is known for.', 2600); }
   }));
   $('#lg').innerHTML = 'Tap a station for live times · <b style="color:#111;background:#ff6319;border-radius:3px;padding:0 3px">H</b> hotel';
 }
@@ -327,7 +417,7 @@ function drawMe(pos) {
 function locate(then) {
   if (!('geolocation' in navigator)) { toast("Location isn't available in this browser."); then && then(null); return; }
   navigator.geolocation.getCurrentPosition(pos => {
-    drawMe(pos); renderPlaces();
+    drawMe(pos); renderChips(); renderPlaces();
     if (watchId == null) watchId = navigator.geolocation.watchPosition(drawMe, () => {}, { enableHighAccuracy: true, maximumAge: 15000 });
     suggestPin(); then && then(me);
   }, err => { toast(err.code === 1 ? 'Location permission is off. Turn it on for this site in your phone settings.' : "Couldn't get your location. Try again in a moment.", 7000); then && then(null); },
