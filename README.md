@@ -52,10 +52,18 @@ If you rename the Worker in Cloudflare, change `"name"` in `wrangler.jsonc` to m
 Subway times and alerts need no key. Without the bus key the app falls back to the bus schedule.
 (If the MTA ever requires a key for subway feeds, add it the same way as `MTA_API_KEY`.)
 
+### 3b. Free CARTO key (for the street map behind the subway lines)
+1. Go to https://carto.com/basemaps/apikey, enter your email; the key arrives in about a minute (no account needed).
+2. Cloudflare → your Worker → **Settings → Variables and Secrets → Add** →
+   Type **Secret**, Name `CARTO_KEY`, Value = the key → **Deploy**.
+
+Without it the map still works, but the street map shows an "API key required" watermark.
+
 ### 4. Check it works
 - `https://<your-site>/api/subway?stops=D15&routes=B,D,F,M` → `"ok":true` and arrivals at 47–50 Sts
 - `https://<your-site>/api/alerts?routes=F,M,Q70` → `"ok":true` (the list may be empty)
 - `https://<your-site>/api/bus?stop=904242` → Q70 at Terminal B (needs the bus key)
+- `https://<your-site>/tiles/voyager/14/4825/6157.png` → a map image of Midtown with no watermark (needs the CARTO key)
 
 ### 5. Install on both phones (on Wi-Fi, before you fly)
 - **iPhone:** Safari → Share → **Add to Home Screen**. **Android:** Chrome menu → **Install app**.
@@ -84,4 +92,4 @@ and the app picks up the change next time it's opened with a connection.
   including planned work posted by then.
 - The trip planner covers the subway with at most one transfer and prefers less walking. For anything
   unusual, the Google Maps / Apple Maps buttons give live re-routing.
-- Map tiles © OpenStreetMap contributors © CARTO. Transit data © MTA.
+- Map tiles © OpenStreetMap contributors © CARTO, fetched through your Worker at /tiles/. Transit data © MTA.

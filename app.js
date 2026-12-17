@@ -266,7 +266,7 @@ function initMap() {
   L.control.zoom({ position: 'bottomright' }).addTo(map);
   const dark = matchMedia('(prefers-color-scheme: dark)').matches;
   const land = L.layerGroup(D.boroughs.map(b => L.polygon(b.r, { color: dark ? '#3a3f47' : '#c9c4b5', weight: 1, fillColor: dark ? '#1b1e22' : '#f4f2ec', fillOpacity: 1, interactive: false }))).addTo(map);
-  const tiles = L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark ? 'dark_all' : 'rastertiles/voyager'}/{z}/{x}/{y}{r}.png`, { maxZoom: 19, subdomains: 'abcd', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a> · MTA' });
+  const tiles = L.tileLayer(`/tiles/${dark ? 'dark_all' : 'voyager'}/{z}/{x}/{y}{r}.png`, { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a> · MTA' });
   tiles.addTo(map);
   // street map tiles sit on top of the simple land outline; if a tile can't load offline, the outline shows through
   tiles.on('tileload', () => land.eachLayer(l => l.setStyle({ fillOpacity: .0, opacity: 0 })));

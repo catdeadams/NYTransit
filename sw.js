@@ -1,6 +1,6 @@
 // Service worker: keeps the app, schedules and places working offline,
 // and saves street-map tiles you've looked at. Live /api/ calls always go to the network.
-const VERSION = 'nyc-2026-12-17b';
+const VERSION = 'nyc-2026-12-17c';
 const SHELL = ['./', 'app.js', 'places.js', 'transit.json', 'vendor/leaflet.js', 'vendor/leaflet.css',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'print'];
 const TILE_CACHE = 'nyc-tiles', MAX_TILES = 1500;
@@ -22,7 +22,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin === location.origin && url.pathname.startsWith('/api/')) return; // live data: network only
 
-  if (url.hostname.endsWith('basemaps.cartocdn.com')) { // map tiles: cache first, saved as you browse
+  if (url.origin === location.origin && url.pathname.startsWith('/tiles/')) { // map tiles: cache first, saved as you browse
     e.respondWith(caches.open(TILE_CACHE).then(async c => {
       const hit = await c.match(req); if (hit) return hit;
       try { const r = await fetch(req); if (r.ok) { c.put(req, r.clone()); if (Math.random() < .05) trimTiles(); } return r; }
