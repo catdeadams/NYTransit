@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
+<script>try{var t=JSON.parse(localStorage.getItem('nyc.theme')||'"light"');document.documentElement.dataset.theme=t==='auto'?'':t}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NYC trip</title>
 <meta name="description" content="Family NYC trip guide: live subway and bus times, LaGuardia to hotel plan, places to eat and see.">
@@ -14,6 +15,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
 <style>
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0e1013);--ink:light-dark(#111418,#eef0f3);--mute:light-dark(#5b626b,#a2a9b2);--line:light-dark(#e3e6ea,#262a31);--card:light-dark(#f5f6f8,#171a1f);--band:#0b0b0c;--acc:#ff6319;--red:#d0021b;--water:light-dark(#cfe0ee,#0b1a26)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -107,6 +109,7 @@ ol.trip li::before{content:"";position:absolute;left:-11px;top:3px;width:18px;he
     <button class="pill" data-layer="bus" aria-pressed="false">Buses</button>
     <button class="pill" data-layer="places" aria-pressed="true">Places</button>
     <button class="pill" data-layer="wc" aria-pressed="false">Restrooms</button>
+    <button class="pill" id="theme" aria-label="Color theme">Light</button>
     <select class="pill" id="day" aria-label="Schedule day"></select>
   </div>
   <div class="lg" id="lg">Loading transit data…</div>
@@ -259,6 +262,7 @@ h2.sec{font-size:clamp(24px,4vw,32px);margin:34px 0 10px;font-weight:800;letter-
   <div class="card">
     <p style="margin-top:0"><b>iPhone:</b> open this site in Safari → Share → <b>Add to Home Screen</b>. <b>Android:</b> Chrome menu → <b>Install app</b>. Open it once on Wi-Fi so it saves everything for offline use; map areas you look at are saved too.</p>
     <div class="btns"><a class="btn alt" href="print" target="_blank">Printable pocket card</a></div>
+    <p class="sm" style="margin-bottom:0">Colors: the <b>Light / Dark / Auto</b> button on the map switches the app and map theme. Auto follows your phone.</p>
   </div>
   <h2 class="sec">Official MTA links</h2>
   <div class="btns">

@@ -261,15 +261,32 @@ function openPlace(p, fly) {
   if (fly && map) map.flyTo([p.la, p.lo], 16, { duration: .6 });
 }
 
+/* ---------- theme (light / dark / auto) ---------- */
+const THEMES = ['light', 'dark', 'auto'];
+const themePref = () => { const t = store.get('theme', 'light'); return THEMES.includes(t) ? t : 'light'; };
+const isDark = () => themePref() === 'dark' || (themePref() === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+let tilesLayer = null, landLayer = null, tilesShown = false;
+const tileUrl = () => `/tiles/${isDark() ? 'dark_all' : 'voyager'}/{z}/{x}/{y}{r}.png`;
+const landStyle = () => ({ color: isDark() ? '#3a3f47' : '#c9c4b5', weight: 1, fillColor: isDark() ? '#1b1e22' : '#f4f2ec', fillOpacity: tilesShown ? 0 : 1, opacity: tilesShown ? 0 : 1 });
+function applyTheme() {
+  const t = themePref();
+  document.documentElement.dataset.theme = t === 'auto' ? '' : t;
+  const b = $('#theme'); if (b) b.textContent = t === 'light' ? 'Light' : t === 'dark' ? 'Dark' : 'Auto';
+  if (tilesLayer) tilesLayer.setUrl(tileUrl());
+  if (landLayer) landLayer.eachLayer(l => l.setStyle(landStyle()));
+}
+$('#theme').addEventListener('click', () => { store.set('theme', THEMES[(THEMES.indexOf(themePref()) + 1) % 3]); applyTheme(); toast('Theme: ' + $('#theme').textContent + (themePref() === 'auto' ? ' (follows your phone)' : ''), 2000); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (themePref() === 'auto') applyTheme(); });
+applyTheme();
+
 function initMap() {
   map = L.map('m', { zoomControl: false, preferCanvas: true }).setView([HOTEL.la, HOTEL.lo], 14);
   L.control.zoom({ position: 'bottomright' }).addTo(map);
-  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-  const land = L.layerGroup(D.boroughs.map(b => L.polygon(b.r, { color: dark ? '#3a3f47' : '#c9c4b5', weight: 1, fillColor: dark ? '#1b1e22' : '#f4f2ec', fillOpacity: 1, interactive: false }))).addTo(map);
-  const tiles = L.tileLayer(`/tiles/${dark ? 'dark_all' : 'voyager'}/{z}/{x}/{y}{r}.png`, { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a> · MTA' });
+  const land = landLayer = L.layerGroup(D.boroughs.map(b => L.polygon(b.r, { ...landStyle(), interactive: false }))).addTo(map);
+  const tiles = tilesLayer = L.tileLayer(tileUrl(), { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a> · MTA' });
   tiles.addTo(map);
   // street map tiles sit on top of the simple land outline; if a tile can't load offline, the outline shows through
-  tiles.on('tileload', () => land.eachLayer(l => l.setStyle({ fillOpacity: .0, opacity: 0 })));
+  tiles.on('tileload', () => { if (!tilesShown) { tilesShown = true; land.eachLayer(l => l.setStyle(landStyle())); } });
   L_lines = L.layerGroup(); L_bus = L.layerGroup();
   D.shapes.forEach(sh => { const r = D.routes[sh.r]; if (!r) return; (r.bus ? L.polyline(sh.p, { color: r.c, weight: 3, opacity: .85, dashArray: '6 6', interactive: false }).addTo(L_bus) : L.polyline(sh.p, { color: r.c, weight: 4, opacity: .9, interactive: false }).addTo(L_lines)); });
   L_lines.addTo(map);
