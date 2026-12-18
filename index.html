@@ -17,6 +17,12 @@
 <style>
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0e1013);--ink:light-dark(#111418,#eef0f3);--mute:light-dark(#5b626b,#a2a9b2);--line:light-dark(#e3e6ea,#262a31);--card:light-dark(#f5f6f8,#171a1f);--band:#0b0b0c;--acc:#ff6319;--red:#d0021b;--water:light-dark(#cfe0ee,#0b1a26)}
+/* Older phones (iOS before 17.5) don't know light-dark(): give them plain colors instead of none */
+@supports not (color:light-dark(#fff,#000)){
+:root{--bg:#fff;--ink:#111418;--mute:#5b626b;--line:#e3e6ea;--card:#f5f6f8;--water:#cfe0ee}
+:root[data-theme=dark]{--bg:#0e1013;--ink:#eef0f3;--mute:#a2a9b2;--line:#262a31;--card:#171a1f;--water:#0b1a26}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1013;--ink:#eef0f3;--mute:#a2a9b2;--line:#262a31;--card:#171a1f;--water:#0b1a26}}
+}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -119,6 +125,7 @@ select.pill{appearance:none;font-size:16px}
 .leaflet-container{font:inherit}
 .pin{display:grid;place-items:center;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);color:#fff;font-weight:800;font-size:12px}
 .hotel{background:#111;border-radius:8px;color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center;border:2px solid var(--acc)}
+.hotel.fampin{background:#7c3aed;border-color:#fff;font-size:16px;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 #toast{position:fixed;z-index:2000;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-size:15px;max-width:min(92%,480px);display:none;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 ol.trip{list-style:none;margin:10px 0 0;padding:0;border-left:4px solid var(--ink)}
 ol.trip li{position:relative;padding:0 0 14px 18px}

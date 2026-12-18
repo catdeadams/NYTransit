@@ -1,0 +1,8 @@
+{
+  "name": "nytransit-dev",
+  "private": true,
+  "type": "module",
+  "description": "Local mock server and tests for the NYC trip app. Not deployed.",
+  "scripts": { "start": "node server.mjs" },
+  "dependencies": { "gtfs-realtime-bindings": "^1.1.1" }
+}

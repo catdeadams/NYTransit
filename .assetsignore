@@ -1,12 +1,15 @@
 .git
 .github
+.gitignore
 node_modules
 src
 functions
 lib
+dev
 wrangler.jsonc
 wrangler.toml
 package.json
 package-lock.json
 README.md
+CLAUDE.md
 .assetsignore

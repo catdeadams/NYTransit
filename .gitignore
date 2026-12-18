@@ -1,0 +1,8 @@
+node_modules/
+.wrangler/
+dev/tests/out/
+dev/data/*.geojson
+dev/data/gtfs_json/
+dev/data/gtfs/
+dev/data/transit_data.json
+__pycache__/

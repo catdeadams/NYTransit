@@ -2,11 +2,13 @@
 (() => {
 'use strict';
 const HOTEL = { name: 'Hotel', addr: '132 W 47th St', la: 40.75868, lo: -73.98255 };
+// The user chose to keep this address in the (public) repo, Dec 18, 2026. "Near family" flags in places.js are measured from here.
+const FAMILY = { name: "Family's house", addr: '52 Vernon Ave, Apt 1', city: 'Brooklyn, NY 11206', la: 40.69434, lo: -73.95004 };
 const Q70_STOPS = { B: '904242', C: '503848' };
 const MY_LINES = ['F', 'M', 'E', 'R', '7', 'B', 'D', 'N', 'Q', 'W', '1', '2', '3', 'A', 'C', 'Q70'];
 const CATS = {
   french: { n: 'French sandwiches', c: '#0039a6', g: '🥖' }, pizza: { n: 'Pizza', c: '#ee352e', g: '🍕' },
-  bagels: { n: 'Bagels', c: '#b5651d', g: '🥯' }, sweets: { n: 'Sweets & bakeries', c: '#b933ad', g: '🍩' },
+  bagels: { n: 'Bagels', c: '#b5651d', g: '🥯' }, delis: { n: 'Delis', c: '#9f1239', g: '🥪' }, sweets: { n: 'Sweets & bakeries', c: '#b933ad', g: '🍩' },
   icecream: { n: 'Ice cream', c: '#00add0', g: '🍦' }, eats: { n: 'Must-try eats', c: '#00933c', g: '🍜' },
   toys: { n: 'Toy stores', c: '#fccc0a', g: '🧸' }, shops: { n: 'Shops & markets', c: '#0f766e', g: '🛍️' },
   sights: { n: 'Sights & landmarks', c: '#ff6319', g: '⭐' }, history: { n: 'Museums & history', c: '#334155', g: '🏛️' }, bridges: { n: 'Bridges', c: '#0369a1', g: '🌉' }, wc: { n: 'Restrooms', c: '#5b626b', g: 'WC' },
@@ -100,7 +102,10 @@ function groupLive(s, v) {
     for (const a of v.rows) {
       const k = a.line + '|' + a.dest;
       const m = a.t ? Math.max(0, Math.round((a.t - nowS) / 60)) : null;
-      (g[k] = g[k] || { r: s.s && Object.keys(s.s)[0] ? Object.keys(s.s)[0].split('|')[0] : a.line, h: titleCase(a.dest), m: [], away: [] }).m.push(m);
+      // label with this arrival's own line (some stops serve two buses), using the schedule's route id when it matches
+      const line = String(a.line).toUpperCase().replace(/[^A-Z0-9].*$/, '');
+      const sk = Object.keys(s.s || {}).map(x => x.split('|')[0]).find(x => x.replace(/[^A-Z0-9].*$/, '') === line);
+      (g[k] = g[k] || { r: sk || a.line, h: titleCase(a.dest), m: [], away: [] }).m.push(m);
       g[k].away.push(a.away);
     }
   }
@@ -127,21 +132,21 @@ $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' || e.ta
 
 /* ---------- address card ---------- */
 function cardHTML() {
-  const hn = store.get('hotelName', ''), fam = store.get('famAddr', ''), which = store.get('cardWhich', 'hotel');
-  const big = which === 'fam' && fam ? `<div class="a1">${esc(fam)}</div><div class="a2">Brooklyn, NY</div>` :
+  const hn = store.get('hotelName', ''), fam = store.get('famAddr', '') || FAMILY.addr, which = store.get('cardWhich', 'hotel');
+  const big = which === 'fam' ? `<div class="a1">${esc(fam)}</div><div class="a2">${fam === FAMILY.addr ? FAMILY.city : 'Brooklyn, NY'}</div>` :
     `${hn ? `<div class="a2" style="margin:0 0 6px">${esc(hn)}</div>` : ''}<div class="a1">132 West 47th Street</div><div class="a2">between 6th &amp; 7th Avenues · Manhattan, NY 10036</div>`;
   return `<div class="sh-top"><h2>Show the driver</h2><button class="x" aria-label="Close">×</button></div>
   <div class="btns"><button class="btn ${which === 'hotel' ? '' : 'alt'} sm" data-card="hotel">Hotel</button><button class="btn ${which === 'fam' ? '' : 'alt'} sm" data-card="fam">Family in Brooklyn</button></div>
   <div class="drv">${big}</div>
   <label class="field">Hotel name (optional)<input id="hn" value="${esc(hn)}" autocomplete="off"></label>
-  <label class="field">Family's Brooklyn address<input id="fa" value="${esc(fam)}" placeholder="Street address" autocomplete="off"></label>
-  <div class="btns"><a class="btn alt" href="print" target="_blank">Printable pocket card</a><a class="btn alt" target="_blank" rel="noopener" href="${gmap(HOTEL.la, HOTEL.lo)}">Directions to hotel</a></div>
-  <p class="note">Saved on this phone only.</p>`;
+  <label class="field">Family's Brooklyn address (edit if needed; clear it to go back to ${esc(FAMILY.addr)})<input id="fa" value="${esc(fam)}" placeholder="Street address" autocomplete="off"></label>
+  <div class="btns"><a class="btn alt" href="print" target="_blank">Printable pocket card</a>${which === 'fam' ? `<a class="btn alt" target="_blank" rel="noopener" href="${gmap(FAMILY.la, FAMILY.lo)}">Directions to family</a>` : `<a class="btn alt" target="_blank" rel="noopener" href="${gmap(HOTEL.la, HOTEL.lo)}">Directions to hotel</a>`}</div>
+  <p class="note">Your edits are saved on this phone only.</p>`;
 }
 $('#cardbtn').addEventListener('click', () => modal(cardHTML()));
 $('#mbox').addEventListener('input', e => { if (e.target.id === 'hn') store.set('hotelName', e.target.value); if (e.target.id === 'fa') store.set('famAddr', e.target.value); });
 $('#mbox').addEventListener('change', e => { if (e.target.id === 'hn' || e.target.id === 'fa') modal(cardHTML()); });
-$('#mbox').addEventListener('click', e => { const b = e.target.closest('[data-card]'); if (b) { if (b.dataset.card === 'fam' && !store.get('famAddr', '')) { toast('Type the Brooklyn address below first.'); return; } store.set('cardWhich', b.dataset.card); modal(cardHTML()); } });
+$('#mbox').addEventListener('click', e => { const b = e.target.closest('[data-card]'); if (b) { store.set('cardWhich', b.dataset.card); modal(cardHTML()); } });
 
 /* ---------- alerts ---------- */
 let alerts = [];
@@ -171,7 +176,7 @@ async function renderPin() {
   const v = online ? await liveFor(s) : null;
   if (v && (v.kind === 'subway' || v.kind === 'bus')) {
     const g = groupLive(s, v);
-    body = g.slice(0, 6).map(o => `<span>${bullet(o.r, 22)} ${o.h.split(/[-\/]/)[0].slice(0, 14)} <b>${o.m.length ? minsTxt(o.m[0]) : '–'}</b></span>`).join('') || 'No trains reported';
+    body = g.slice(0, 6).map(o => `<span>${bullet(o.r, 22)} ${esc(o.h.split(/[-\/]/)[0].slice(0, 14))} <b>${o.m.length ? minsTxt(o.m[0]) : '–'}</b></span>`).join('') || 'No trains reported';
     body = `<span class="live">LIVE</span>` + body;
   } else {
     const ctx = schedCtx();
@@ -196,7 +201,7 @@ const gplace = p => `https://www.google.com/maps/search/?api=1&query=${encodeURI
 const goPt = p => p.go ? { la: p.go.la, lo: p.go.lo, name: p.go.name } : { la: p.la, lo: p.lo, name: p.name };
 const telHref = t => 'tel:+1' + String(t).replace(/\D/g, '');
 function stars(g) { const pc = Math.max(0, Math.min(100, g / 5 * 100)); return `<span class="stars" aria-hidden="true" style="background:linear-gradient(90deg,#f5a623 ${pc}%,var(--line) ${pc}%);-webkit-background-clip:text;background-clip:text">★★★★★</span>`; }
-const rating = p => p.g ? `<a class="rate" target="_blank" rel="noopener" href="${gplace(p)}"><b>${p.g.toFixed(1)}</b>${stars(p.g)}<span>(${p.gn.toLocaleString('en-US')})</span><span class="gsrc">Google</span></a>` : '';
+const rating = p => p.g ? `<a class="rate" target="_blank" rel="noopener" href="${gplace(p)}"><b>${p.g.toFixed(1)}</b>${stars(p.g)}${p.gn ? `<span>(${p.gn.toLocaleString('en-US')})</span>` : ''}<span class="gsrc">Google</span></a>` : '';
 const tagsFor = p => p.cat === 'wc' ? (p.ct === 'yes' ? '<span class="tag t-local">Changing table</span>' : '') : `<span class="tag t-${p.tag}">${TAGS[p.tag]}</span>${p.rain ? '<span class="tag t-rain">Rainy day</span>' : ''}${p.fam ? '<span class="tag t-fam">Near family</span>' : ''}`;
 const countFor = k => P.filter(p => (k === 'all' ? p.cat !== 'wc' : k === 'rain' ? p.rain && p.cat !== 'wc' : p.cat === k) && areaOK(p)).length;
 function catChips() {
@@ -220,7 +225,7 @@ function placeActs(p, inSheet) {
   </div>`;
 }
 function placeCard(p) {
-  const c = CATS[p.cat], gp = goPt(p); const ns = D ? nearestStations(gp.la, gp.lo, 1)[0] : null;
+  const c = CATS[p.cat], gp = goPt(p); const ns = D ? (p._ns || (p._ns = nearestStations(gp.la, gp.lo, 1)[0])) : null; // cached: places don't move
   const near = ns ? `Nearest subway${p.go ? " to the ferry" : ""}: <b>${esc(ns.s.n)}</b> ${stRoutes(ns.s).map(r => bullet(r, 20)).join(' ')} · ${walkMin(ns.d)} min walk` : '';
   const fromMe = me ? ` · ${(dist(me[0], me[1], p.la, p.lo) / 1609).toFixed(1)} mi from you` : '';
   return `<article class="pc" style="--c:${c.c}"><h3>${esc(p.name)}</h3>${rating(p)}<div class="meta"><span class="cg">${c.g}</span> ${esc(c.n)} · ${esc(p.hood)}${fromMe}</div><div>${tagsFor(p)}</div><p class="why">${esc(p.why)}</p>${p.kid ? `<p class="kid"><b>Toddler:</b> ${esc(p.kid)}</p>` : ''}<p class="meta">${esc(p.addr)}<br>${esc(p.hours)}${p.hol ? `<br><b>${esc(p.hol)}</b>` : ''}</p><p class="meta">${near}</p>${placeActs(p)}</article>`;
@@ -301,6 +306,14 @@ function openPlace(p, fly) {
   clearInterval(sheetTimer); sheetStation = null;
   sheet(`<div class="sh-top"><h2>${esc(p.name)}</h2><button class="x" aria-label="Close">×</button></div>${rating(p)}<div class="sub"><span class="cg">${c.g}</span> ${esc(c.n)} · ${esc(p.hood)}</div><div>${tagsFor(p)}</div>${placeActs(p, true)}<p>${esc(p.why)}</p>${p.kid ? `<p><b>Toddler:</b> ${esc(p.kid)}</p>` : ''}<p class="sub">📍 ${esc(p.addr)}<br>🕒 ${esc(p.hours)}${p.hol ? '<br><b>' + esc(p.hol) + '</b>' : ''}${p.tel ? `<br>📞 <a href="${telHref(p.tel)}">${esc(p.tel)}</a>` : ''}</p><h3 style="font-size:16px;margin-top:12px">Closest subway${p.go ? ' to ' + esc(p.go.name) : ''}</h3>${nearList(ns)}`);
   if (fly && map) flyAbove(L.latLng(p.la, p.lo).toBounds(120), 16);
+}
+function openFamily() {
+  clearInterval(sheetTimer); sheetStation = null;
+  sheet(`<div class="sh-top"><h2>${esc(FAMILY.name)}</h2><button class="x" aria-label="Close">×</button></div><div class="sub">${esc(FAMILY.addr)} · ${esc(FAMILY.city)}</div>
+  <div class="acts"><button class="act pri" id="famgo"><i>➜</i>Get there</button><button class="act" id="famcard"><i>🪪</i>Address card</button><a class="act" target="_blank" rel="noopener" href="${gmap(FAMILY.la, FAMILY.lo)}"><i>📍</i>Google Maps</a><a class="act" target="_blank" rel="noopener" href="${amap(FAMILY.la, FAMILY.lo, FAMILY.addr)}"><i>🗺️</i>Apple Maps</a></div>
+  <h3 style="font-size:16px;margin-top:12px">Closest subway</h3>${nearList(nearestStations(FAMILY.la, FAMILY.lo, 3))}`);
+  $('#famgo').onclick = () => tripTo({ la: FAMILY.la, lo: FAMILY.lo, name: FAMILY.name });
+  $('#famcard').onclick = () => { store.set('cardWhich', 'fam'); modal(cardHTML()); };
 }
 function flyAbove(b, z) { const wide = innerWidth >= 900, sh = $('#sheet').offsetHeight; map.flyToBounds(b, { paddingTopLeft: [20, 120], paddingBottomRight: wide ? [450, 20] : [20, Math.min(sh, innerHeight * .6) + 10], maxZoom: z, duration: .6 }); }
 function openHood(h, fly) {
@@ -393,6 +406,8 @@ function initMap() {
   map.on('zoomend', hoodLabels);
   L.marker([HOTEL.la, HOTEL.lo], { icon: L.divIcon({ className: '', html: '<div class="hotel" style="width:30px;height:30px">H</div>', iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: 1000, title: 'Hotel' })
     .on('click', () => { clearInterval(sheetTimer); sheet(`<div class="sh-top"><h2>Hotel</h2><button class="x" aria-label="Close">×</button></div><div class="sub">132 W 47th St, between 6th and 7th Aves (south side of the street)</div><div class="btns">${dirBtns(HOTEL.la, HOTEL.lo, '132 W 47th St')}</div>${nearList(nearestStations(HOTEL.la, HOTEL.lo, 3))}`); }).addTo(map);
+  L.marker([FAMILY.la, FAMILY.lo], { icon: L.divIcon({ className: '', html: '<div class="hotel fampin" style="width:30px;height:30px">🏠</div>', iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: 1000, title: FAMILY.name })
+    .on('click', openFamily).addTo(map);
   const zoomStations = () => { const on = $('[data-layer="lines"]').getAttribute('aria-pressed') === 'true'; (map.getZoom() < 12 || !on) ? map.removeLayer(L_st) : map.addLayer(L_st); };
   map.on('zoomend', zoomStations);
   $$('[data-layer]').forEach(b => b.addEventListener('click', () => {
@@ -404,11 +419,17 @@ function initMap() {
     if (k === 'bridges') on ? map.addLayer(L_bridges) : map.removeLayer(L_bridges);
     if (k === 'hoods') { on ? map.addLayer(L_hoods) : (map.removeLayer(L_hoods), selHood = null, styleHoods()); hoodLabels(); if (on) toast('Neighborhoods outlined. Tap inside one for what it is known for.', 2600); }
   }));
-  $('#lg').innerHTML = 'Tap a station for live times · <b style="color:#111;background:#ff6319;border-radius:3px;padding:0 3px">H</b> hotel';
+  $('#lg').innerHTML = 'Tap a station for live times · <b style="color:#111;background:#ff6319;border-radius:3px;padding:0 3px">H</b> hotel · 🏠 family';
 }
 
 /* ---------- location ---------- */
-let watchId = null;
+let watchId = null, watchPaused = false;
+const startWatch = () => { if (watchId == null && 'geolocation' in navigator) watchId = navigator.geolocation.watchPosition(drawMe, () => {}, { enableHighAccuracy: true, maximumAge: 15000 }); };
+// GPS tracking stops while the app is in the background (saves battery) and resumes when it's back on screen
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; watchPaused = true; }
+  else if (document.visibilityState === 'visible' && watchPaused) { watchPaused = false; startWatch(); }
+});
 function drawMe(pos) {
   me = [pos.coords.latitude, pos.coords.longitude];
   if (L_me) map.removeLayer(L_me);
@@ -418,7 +439,7 @@ function locate(then) {
   if (!('geolocation' in navigator)) { toast("Location isn't available in this browser."); then && then(null); return; }
   navigator.geolocation.getCurrentPosition(pos => {
     drawMe(pos); renderChips(); renderPlaces();
-    if (watchId == null) watchId = navigator.geolocation.watchPosition(drawMe, () => {}, { enableHighAccuracy: true, maximumAge: 15000 });
+    startWatch();
     suggestPin(); then && then(me);
   }, err => { toast(err.code === 1 ? 'Location permission is off. Turn it on for this site in your phone settings.' : "Couldn't get your location. Try again in a moment.", 7000); then && then(null); },
   { enableHighAccuracy: true, timeout: 12000, maximumAge: 20000 });
@@ -433,7 +454,7 @@ $('#near').addEventListener('click', () => locate(p => {
   const np = P.filter(x => x.cat !== 'wc').map(x => ({ p: x, d: dist(me[0], me[1], x.la, x.lo) })).sort((a, b) => a.d - b.d).slice(0, 4);
   const wc = P.filter(x => x.cat === 'wc').map(x => ({ p: x, d: dist(me[0], me[1], x.la, x.lo) })).sort((a, b) => a.d - b.d)[0];
   sheet(`<div class="sh-top"><h2>Near you</h2><button class="x" aria-label="Close">×</button></div>${nearList(nearestStations(me[0], me[1], 3))}
-  <h3 style="font-size:16px;margin-top:12px">Closest picks</h3>${np.map(o => `<div class="dep"><div class="pin" style="width:24px;height:24px;background:${CATS[o.p.cat].c}">${CATS[o.p.cat].g}</div><div><b>${esc(o.p.name)}</b> · ${(o.d / 1609).toFixed(1)} mi<br><button class="btn alt sm" style="margin-top:6px" data-go="${o.p.id}">Get there</button></div></div>`).join('')}
+  <h3 style="font-size:16px;margin-top:12px">Closest picks</h3>${np.map(o => `<div class="dep"><div class="pin" style="width:24px;height:24px;background:${CATS[o.p.cat].c}">${o.p.icon || CATS[o.p.cat].g}</div><div><b>${esc(o.p.name)}</b> · ${(o.d / 1609).toFixed(1)} mi<br><button class="btn alt sm" style="margin-top:6px" data-go="${o.p.id}">Get there</button></div></div>`).join('')}
   ${wc ? `<h3 style="font-size:16px;margin-top:12px">Nearest good restroom</h3><div class="dep"><div class="pin" style="width:30px;height:24px;border-radius:8px;background:#5b626b;font-size:11px">WC</div><div><b>${esc(wc.p.name)}</b> · ${walkMin(wc.d)} min walk${wc.p.ct === 'yes' ? ' · changing table' : ''}<br><button class="btn alt sm" style="margin-top:6px" data-show="${wc.p.id}">Show</button></div></div>` : ''}`);
 }));
 $('#day').addEventListener('change', () => { closeSheet(); renderPin(); toast('Showing ' + schedCtx().label, 2500); });
@@ -442,10 +463,9 @@ $('#day').addEventListener('change', () => { closeSheet(); renderPin(); toast('S
 let manhattan = null;
 function inPoly(la, lo, ring) { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [ya, xa] = ring[i], [yb, xb] = ring[j]; if (((ya > la) !== (yb > la)) && (lo < (xb - xa) * (la - ya) / (yb - ya) + xa)) c = !c; } return c; }
 const isManhattan = (la, lo) => (manhattan || (manhattan = D.boroughs.find(b => b.n === 'Manhattan'))).r.some(r => inPoly(la, lo, r));
-function period(ctx) {
-  const wk = !['20261226', '20261227'].includes(ctx.day) && ctx.day !== '20261225';
-  if (ctx.min >= 21 * 60 + 30 || ctx.min < 6 * 60) return wk ? 'wn' : 'wn';
-  return wk ? 'wd' : 'we';
+function period(ctx) { // Dec 25 runs a Sunday schedule; nights share one pattern set
+  if (ctx.min >= 21 * 60 + 30 || ctx.min < 6 * 60) return 'wn';
+  return ['20261225', '20261226', '20261227'].includes(ctx.day) ? 'we' : 'wd';
 }
 function plan(origin, dest) {
   const ctx = schedCtx(), per = period(ctx);
@@ -477,7 +497,7 @@ function plan(origin, dest) {
             const ride2 = P2.seq[n][1] - P2.seq[m][1], w2 = per === 'wd' ? 4 : 6;
             const tot = wO + wait + ride1 + xt + w2 + ride2 + targets[t2].w;
             const xs2 = idx[x2]; const k2 = xs2 && Object.keys(xs2.s).find(k => k.startsWith(P2.r + '|' + P2.d + '|'));
-            opts.push({ tot, legs: [{ from: o.s, walk: wO, r: P1.r, d: P1.d, hs, dep: nx[0], ride: ride1, stops: j - i, to: sid }, { from: xs2, xfer: xt, r: P2.r, d: P2.d, hs: k2 ? k2.split('|')[2] : '', ride: ride2, stops: n - m, to: t2 }], end: targets[t2] });
+            opts.push({ tot, legs: [{ from: o.s, walk: wO, r: P1.r, d: P1.d, hs, dep: nx[0], ride: ride1, stops: j - i, to: sid }, { from: xs2, xfer: xt, wait: w2, r: P2.r, d: P2.d, hs: k2 ? k2.split('|')[2] : '', ride: ride2, stops: n - m, to: t2 }], end: targets[t2] });
             break;
           }
         }
@@ -501,12 +521,12 @@ function tripHTML(res, dest, fromLabel) {
   best.legs.forEach((lg, k) => {
     const dir = legDir(lg);
     if (k === 0) { out.push(step(fmt(t), `Walk ${lg.walk} min to ${esc(lg.from.n)}`, '', '')); t = lg.dep; }
-    else { t += lg.xfer; out.push(step(fmt(t), `Transfer to the ${esc(baseRoute(lg.r))}`, `Follow signs for the ${esc(baseRoute(lg.r))}${dir ? ' · ' + dir : ''} platform.`, '')); t += (ctx.min < 21 * 60 ? 4 : 6); }
+    else { t += lg.xfer; out.push(step(fmt(t), `Transfer to the ${esc(baseRoute(lg.r))}`, `Follow signs for the ${esc(baseRoute(lg.r))}${dir ? ' · ' + dir : ''} platform.`, '')); t += lg.wait; } // same wait the planner used, so the steps add up to the arrival time
     const toN = idx[lg.to] ? idx[lg.to].n : lg.to;
     out.push(step(fmt(t), `Take the ${esc(baseRoute(lg.r))} ${dir ? `<span class="tag t-both">${dir}</span> ` : ''}toward ${esc(lg.hs)}`, `${lg.stops} stop${lg.stops > 1 ? 's' : ''}, about ${lg.ride} min. Get off at <b>${esc(toN)}</b>.`, lg.r));
     t += lg.ride;
   });
-  out.push(step(fmt(t + best.end.w), `Walk ${best.end.w} min to ${esc(dest.name)}`, '', ''));
+  out.push(step(fmt(t), `Walk ${best.end.w} min to ${esc(dest.name)}`, '', '')); // like the other steps: when you start it
   const first = best.legs[0];
   return `<div class="row"><span class="big2">${fmt(ctx.min + best.tot)}</span><span class="sub" style="margin:0">arrive, about ${best.tot} min</span></div>
     <div id="tripLive" class="sub"></div>
@@ -546,11 +566,12 @@ function airPlan() {
   steps.push({ t: land, w: 'Land at LaGuardia', h: 'Scheduled 3:47 PM arrival. Deplane, use the restroom, collect bags.' });
   if (term === 'A') { steps.push({ t: curb, w: 'Free airport shuttle to Terminal B', h: "The Q70 doesn't stop at Terminal A. Follow signs for the terminal shuttle bus; it's free and runs around the clock. Allow about 15 min." }); t = curb + 15; }
   steps.push({ t, w: `Walk to the Q70 stop at Terminal ${term === 'C' ? 'C' : 'B'}`, h: 'Follow signs for Public Transit / Buses on the arrivals level. Look for the blue LaGuardia Link Q70 bus. The live box shows the next buses.' });
-  t += 5; const bus = firstAfter(Q, t, bi); if (!bus) { $('#eta').innerHTML = '<p>No Q70 trips found for that time.</p>'; return; }
+  t += 5; const bus = firstAfter(Q, t, bi); if (!bus) { $('#eta').innerHTML = '<p>No Q70 trips found for that time.</p>'; $('#steps').innerHTML = ''; return; }
   const nextB = Q.filter(x => x[bi] != null && x[bi] > bus[bi]).slice(0, 2).map(x => fmt(x[bi])).join(', ');
   steps.push({ t: bus[bi], w: 'Board the Q70 LaGuardia Link (free)', h: `Board at any door; there are luggage racks. Next buses after this one: ${nextB}.`, line: 'Q70+' });
   steps.push({ t: bus[2], w: 'Get off at Roosevelt Av / 74 St (Jackson Heights)', h: 'First stop after the airport, nonstop. You are right at the Jackson Hts–Roosevelt Av / 74 St–Broadway station.' });
   const tr = LG.FM.filter(x => x[0] >= bus[2] + 7).slice(0, 4).sort((a, b) => a[1] - b[1])[0];
+  if (!tr) { $('#eta').innerHTML = '<p>No F or M train found after that bus. Use the 7 train backup below or Google Maps.</p>'; $('#steps').innerHTML = ''; return; }
   steps.push({ t: bus[2] + 1, w: 'Enter the station and tap in', h: 'Each adult taps their own card or phone ($3); your toddler rides free. Use the wide gate with the carrier. Follow signs DOWN to the E F M R trains (not up to the 7). Go to the Manhattan-bound platform.' });
   steps.push({ t: tr[0], w: `Take the Manhattan-bound ${tr[2]} train`, h: `Both F and M stop at 47–50 Sts–Rockefeller Ctr; F is faster. Don't take the R (it goes another way). About ${tr[1] - tr[0]} min.`, line: tr[2] });
   steps.push({ t: tr[1], w: 'Get off at 47–50 Sts–Rockefeller Ctr', h: 'Exit toward 47 St / 6 Av at the south end of the platform, to avoid the tree crowds at 48th–50th.' });
