@@ -78,4 +78,4 @@ Quick checks: `node --check app.js`, and to load the data, `node -e "global.wind
 
 ## Status (Dec 18, 2026)
 
-The app is complete: 184 places (incl. 15 delis, 12 restrooms and 18 bridge entries), 31 neighborhoods, live data working on the live site, offline support tested. Ideas raised but not built: none pending.
+The app is complete: 185 places (incl. 16 delis, 12 restrooms and 18 bridge entries), 31 neighborhoods, live data working on the live site, offline support tested. Ideas raised but not built: none pending.
